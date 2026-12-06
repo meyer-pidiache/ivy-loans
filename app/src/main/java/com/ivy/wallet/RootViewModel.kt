@@ -1,26 +1,22 @@
 package com.ivy.wallet
 
-import android.content.Intent
 import androidx.biometric.BiometricPrompt
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ivy.base.legacy.SharedPrefs
 import com.ivy.base.legacy.Theme
 import com.ivy.base.legacy.stringRes
-import com.ivy.base.model.TransactionType
 import com.ivy.data.db.dao.read.SettingsDao
-import com.ivy.data.repository.LegalRepository
+import com.ivy.data.db.dao.write.WriteSettingsDao
+import com.ivy.data.db.entity.SettingsEntity
 import com.ivy.frp.test.TestIdlingResource
 import com.ivy.legacy.IvyWalletCtx
+import com.ivy.legacy.utils.getDefaultFIATCurrency
 import com.ivy.legacy.utils.ioThread
 import com.ivy.legacy.utils.readOnly
-import com.ivy.navigation.DisclaimerScreen
-import com.ivy.navigation.EditTransactionScreen
-import com.ivy.navigation.MainScreen
+import com.ivy.navigation.LoansScreen
 import com.ivy.navigation.Navigation
-import com.ivy.navigation.OnboardingScreen
 import com.ivy.ui.R
-import com.ivy.wallet.domain.deprecated.logic.notification.TransactionReminderLogic
 import com.ivy.wallet.migrations.MigrationsManager
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
@@ -30,6 +26,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import timber.log.Timber
+import java.util.UUID
 import java.util.concurrent.atomic.AtomicLong
 import javax.inject.Inject
 
@@ -39,10 +36,9 @@ class RootViewModel @Inject constructor(
     private val ivyContext: IvyWalletCtx,
     private val nav: Navigation,
     private val settingsDao: SettingsDao,
+    private val writeSettingsDao: WriteSettingsDao,
     private val sharedPrefs: SharedPrefs,
-    private val transactionReminderLogic: TransactionReminderLogic,
     private val migrationsManager: MigrationsManager,
-    private val legalRepo: LegalRepository,
 ) : ViewModel() {
 
     companion object {
@@ -56,11 +52,13 @@ class RootViewModel @Inject constructor(
     private val _appLocked = MutableStateFlow<Boolean?>(null)
     val appLocked = _appLocked.readOnly()
 
-    fun start(systemDarkMode: Boolean, intent: Intent) {
+    fun start(systemDarkMode: Boolean) {
         viewModelScope.launch {
             TestIdlingResource.increment()
 
             ioThread {
+                ensureSettingsExist(systemDarkMode)
+
                 val theme = settingsDao.findAll().firstOrNull()?.theme
                     ?: if (systemDarkMode) Theme.DARK else Theme.LIGHT
                 ivyContext.switchTheme(theme)
@@ -79,14 +77,7 @@ class RootViewModel @Inject constructor(
                 // initial app locked state
                 _appLocked.value = appLockEnabled
 
-                if (isOnboardingCompleted()) {
-                    navigateOnboardedUser(intent)
-                } else {
-                    nav.navigateTo(OnboardingScreen)
-                }
-                if (!legalRepo.isDisclaimerAccepted()) {
-                    nav.navigateTo(DisclaimerScreen)
-                }
+                nav.navigateTo(LoansScreen)
             }
 
             TestIdlingResource.decrement()
@@ -97,34 +88,20 @@ class RootViewModel @Inject constructor(
         }
     }
 
-    private fun navigateOnboardedUser(intent: Intent) {
-        if (!handleSpecialStart(intent)) {
-            nav.navigateTo(MainScreen)
-            transactionReminderLogic.scheduleReminder()
-        }
-    }
-
-    @Suppress("SwallowedException")
-    private fun handleSpecialStart(intent: Intent): Boolean {
-        val addTrnType: TransactionType? = try {
-            intent.getSerializableExtra(EXTRA_ADD_TRANSACTION_TYPE) as? TransactionType
-                ?: TransactionType.valueOf(intent.getStringExtra(EXTRA_ADD_TRANSACTION_TYPE) ?: "")
-        } catch (e: IllegalArgumentException) {
-            null
-        }
-
-        if (addTrnType != null) {
-            nav.navigateTo(
-                EditTransactionScreen(
-                    initialTransactionId = null,
-                    type = addTrnType
+    private suspend fun ensureSettingsExist(systemDarkMode: Boolean) {
+        if (settingsDao.findFirstOrNull() == null) {
+            writeSettingsDao.save(
+                SettingsEntity(
+                    theme = if (systemDarkMode) Theme.DARK else Theme.LIGHT,
+                    currency = getDefaultFIATCurrency().currencyCode,
+                    bufferAmount = 0.0,
+                    name = "",
+                    isSynced = true,
+                    isDeleted = false,
+                    id = UUID.randomUUID()
                 )
             )
-
-            return true
         }
-
-        return false
     }
 
     @Suppress("EmptyFunctionBlock")
@@ -145,10 +122,6 @@ class RootViewModel @Inject constructor(
             override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
             }
         }
-    }
-
-    private fun isOnboardingCompleted(): Boolean {
-        return sharedPrefs.getBoolean(SharedPrefs.ONBOARDING_COMPLETED, false)
     }
 
     // App Lock & UserInactivity --------------------------------------------------------------------

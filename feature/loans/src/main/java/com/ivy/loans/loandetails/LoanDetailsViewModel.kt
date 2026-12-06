@@ -22,6 +22,7 @@ import com.ivy.legacy.datamodel.temp.toLegacy
 import com.ivy.legacy.datamodel.temp.toLegacyDomain
 import com.ivy.legacy.domain.deprecated.logic.AccountCreator
 import com.ivy.legacy.utils.computationThread
+import com.ivy.legacy.utils.getDefaultFIATCurrency
 import com.ivy.legacy.utils.ioThread
 import com.ivy.loans.loan.data.DisplayLoanRecord
 import com.ivy.loans.loandetails.events.DeleteLoanModalEvent
@@ -255,7 +256,8 @@ class LoanDetailsViewModel @Inject constructor(
             dateTime.value = timeProvider.utcNow()
 
             defaultCurrencyCode = ioThread {
-                settingsDao.findFirst().currency
+                settingsDao.findFirstOrNull()?.currency
+                    ?: getDefaultFIATCurrency().currencyCode
             }.also {
                 baseCurrency.value = it
             }

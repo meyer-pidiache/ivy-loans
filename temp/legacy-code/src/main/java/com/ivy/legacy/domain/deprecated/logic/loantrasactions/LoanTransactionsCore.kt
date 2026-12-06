@@ -102,7 +102,7 @@ class LoanTransactionsCore @Inject constructor(
     }
 
     suspend fun baseCurrency(): String =
-        ioThread { baseCurrencyCode ?: settingsDao.findFirst().currency }
+        ioThread { baseCurrencyCode ?: settingsDao.findFirstOrNull()?.currency ?: "USD" }
 
     suspend fun updateAssociatedTransaction(
         createTransaction: Boolean,

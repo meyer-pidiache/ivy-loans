@@ -97,6 +97,7 @@ fun BoxWithConstraintsScope.LoanModal(
     accounts: List<Account> = emptyList(),
     onCreateAccount: (CreateAccountData) -> Unit = {},
     onPerformCalculations: () -> Unit = {},
+    showAccountSelection: Boolean = false,
     dismiss: () -> Unit,
 ) {
     val loan = modal?.loan
@@ -257,35 +258,37 @@ fun BoxWithConstraintsScope.LoanModal(
 
         Spacer(modifier = Modifier.height(24.dp))
 
-        Text(
-            modifier = Modifier.padding(horizontal = 32.dp),
-            text = stringResource(R.string.associated_account),
-            style = UI.typo.b2.style(
-                color = UI.colors.pureInverse,
-                fontWeight = FontWeight.ExtraBold
-            )
-        )
-
-        Spacer(Modifier.height(16.dp))
-
-        AccountsRow(
-            accounts = accounts,
-            selectedAccount = selectedAcc,
-            onSelectedAccountChanged = {
-                selectedAcc = it
-                currencyCode = it.currency ?: getDefaultFIATCurrency().currencyCode
-            },
-            onAddNewAccount = {
-                accountModalData = AccountModalData(
-                    account = null,
-                    baseCurrency = selectedAcc?.currency ?: "USD",
-                    balance = 0.0
+        if (showAccountSelection) {
+            Text(
+                modifier = Modifier.padding(horizontal = 32.dp),
+                text = stringResource(R.string.associated_account),
+                style = UI.typo.b2.style(
+                    color = UI.colors.pureInverse,
+                    fontWeight = FontWeight.ExtraBold
                 )
-            },
-            childrenTestTag = "amount_modal_account"
-        )
+            )
 
-        Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(16.dp))
+
+            AccountsRow(
+                accounts = accounts,
+                selectedAccount = selectedAcc,
+                onSelectedAccountChanged = {
+                    selectedAcc = it
+                    currencyCode = it.currency ?: getDefaultFIATCurrency().currencyCode
+                },
+                onAddNewAccount = {
+                    accountModalData = AccountModalData(
+                        account = null,
+                        baseCurrency = selectedAcc?.currency ?: "USD",
+                        balance = 0.0
+                    )
+                },
+                childrenTestTag = "amount_modal_account"
+            )
+
+            Spacer(Modifier.height(16.dp))
+        }
 
         IvyCheckboxWithText(
             modifier = Modifier

@@ -53,7 +53,6 @@ import com.ivy.ui.rememberScrollPositionListState
 import com.ivy.wallet.ui.theme.Blue
 import com.ivy.wallet.ui.theme.Gray
 import com.ivy.wallet.ui.theme.components.BalanceRow
-import com.ivy.wallet.ui.theme.components.CircleButtonFilled
 import com.ivy.wallet.ui.theme.components.ItemIconSDefaultIcon
 import com.ivy.wallet.ui.theme.components.IvyIcon
 import com.ivy.wallet.ui.theme.components.ProgressBar
@@ -101,7 +100,6 @@ private fun BoxWithConstraintsScope.UI(
         Spacer(Modifier.height(32.dp))
 
         Toolbar(
-            onDismiss = { nav.back() },
             setReorderModalVisible = { onEventHandler.invoke(LoanScreenEvent.OnReOrderModalShow(show = it)) },
             state.totalOweAmount,
             state.totalOwedAmount
@@ -194,6 +192,7 @@ private fun BoxWithConstraintsScope.UI(
             onCreateAccount = {
                 onEventHandler.invoke(LoanScreenEvent.OnCreateAccount(accountData = it))
             },
+            showAccountSelection = false,
             modal = state.loanModalData,
             onCreateLoan = {
                 onEventHandler.invoke(LoanScreenEvent.OnLoanCreate(createLoanData = it))
@@ -215,7 +214,6 @@ private fun BoxWithConstraintsScope.UI(
 
 @Composable
 private fun Toolbar(
-    onDismiss: () -> Unit,
     setReorderModalVisible: (Boolean) -> Unit,
     totalOweAmount: String,
     totalOwedAmount: String
@@ -253,14 +251,6 @@ private fun Toolbar(
                 )
             }
         }
-
-        CircleButtonFilled(
-            modifier = Modifier,
-            icon = R.drawable.ic_dismiss,
-            onClick = onDismiss
-        )
-
-        Spacer(Modifier.width(8.dp))
 
         ReorderButton {
             setReorderModalVisible(true)

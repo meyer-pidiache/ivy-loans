@@ -42,7 +42,6 @@ import com.ivy.design.api.LocalTimeFormatter
 import com.ivy.design.l0_system.UI
 import com.ivy.design.l0_system.style
 import com.ivy.legacy.IvyWalletPreview
-import com.ivy.legacy.datamodel.Account
 import com.ivy.legacy.datamodel.Loan
 import com.ivy.legacy.datamodel.LoanRecord
 import com.ivy.legacy.humanReadableType
@@ -61,8 +60,6 @@ import com.ivy.loans.loandetails.events.LoanDetailsScreenEvent
 import com.ivy.loans.loandetails.events.LoanModalEvent
 import com.ivy.loans.loandetails.events.LoanRecordModalEvent
 import com.ivy.navigation.LoanDetailsScreen
-import com.ivy.navigation.TransactionsScreen
-import com.ivy.navigation.navigation
 import com.ivy.ui.R
 import com.ivy.ui.time.TimeFormatter
 import com.ivy.wallet.domain.data.IvyCurrency
@@ -134,7 +131,6 @@ private fun BoxWithConstraintsScope.UI(
                         amountPaid = state.amountPaid,
                         loanAmountPaid = state.loanAmountPaid,
                         itemColor = itemColor,
-                        selectedLoanAccount = state.selectedLoanAccount,
                         onAmountClick = {
                             onEventHandler.invoke(LoanDetailsScreenEvent.OnAmountClick)
                         },
@@ -213,6 +209,7 @@ private fun BoxWithConstraintsScope.UI(
     }, accounts = state.accounts, onPerformCalculations = {
         onEventHandler.invoke(LoanModalEvent.PerformCalculation)
     }, dateTime = state.dateTime,
+        showAccountSelection = false,
         onSetDate = {
             onEventHandler.invoke(LoanModalEvent.OnChangeDate)
         },
@@ -233,6 +230,7 @@ private fun BoxWithConstraintsScope.UI(
     }, onCreateAccount = { createAccountData ->
         onEventHandler.invoke(LoanDetailsScreenEvent.OnCreateAccount(createAccountData))
     },
+        showAccountSelection = false,
         dateTime = state.dateTime,
         onSetDate = {
             onEventHandler.invoke(LoanRecordModalEvent.OnChangeDate)
@@ -271,7 +269,6 @@ private fun Header(
     onEditLoan: () -> Unit,
     onDeleteLoan: () -> Unit,
     loanAmountPaid: Double = 0.0,
-    selectedLoanAccount: Account? = null,
     onAddRecord: () -> Unit
 ) {
     val contrastColor = findContrastTextColor(itemColor)
@@ -319,7 +316,6 @@ private fun Header(
             amountPaid = amountPaid,
             loanAmountPaid = loanAmountPaid,
             loanTotalAmount = loanTotalAmount,
-            selectedLoanAccount = selectedLoanAccount,
             onAddRecord = onAddRecord
         )
 
@@ -395,7 +391,6 @@ private fun LoanInfoCard(
     loanTotalAmount: Double,
     amountPaid: Double,
     loanAmountPaid: Double = 0.0,
-    selectedLoanAccount: Account? = null,
 
     onAddRecord: () -> Unit
 ) {
@@ -409,7 +404,6 @@ private fun LoanInfoCard(
     val percentPaid = amountPaid / loanTotalAmount
     val loanPercentPaid = loanAmountPaid / loanTotalAmount
     val leftToPay = loanTotalAmount - amountPaid
-    val nav = navigation()
 
     Column(
         modifier = Modifier
@@ -434,38 +428,9 @@ private fun LoanInfoCard(
                     fontWeight = FontWeight.ExtraBold
                 )
             )
-            if (selectedLoanAccount != null) {
-                IvyButton(
-                    modifier = Modifier.padding(end = 16.dp, top = 12.dp),
-                    backgroundGradient = Gradient.solid(loan.color.toComposeColor()),
-                    hasGlow = false,
-                    iconTint = contrastColor,
-                    text = selectedLoanAccount.name,
-                    iconStart = getCustomIconIdS(
-                        iconName = selectedLoanAccount.icon,
-                        defaultIcon = R.drawable.ic_custom_account_s
-                    ),
-                    textStyle = UI.typo.c.style(
-                        color = contrastColor,
-                        fontWeight = FontWeight.ExtraBold
-                    ),
-                    padding = 8.dp,
-                    iconEdgePadding = 10.dp
-                ) {
-                    nav.navigateTo(
-                        TransactionsScreen(
-                            accountId = selectedLoanAccount.id,
-                            categoryId = null
-                        )
-                    )
-                }
-            }
         }
 
-        // Support UI for Old Versions where
-        if (selectedLoanAccount == null) {
-            Spacer(Modifier.height(12.dp))
-        }
+        Spacer(Modifier.height(12.dp))
 
         Text(
             modifier = Modifier
@@ -626,7 +591,6 @@ fun LazyListScope.loanRecords(
             loan = loan,
             loanRecord = displayLoanRecord.loanRecord,
             baseCurrency = displayLoanRecord.loanRecordCurrencyCode,
-            account = displayLoanRecord.account,
             loanBaseCurrency = displayLoanRecord.loanCurrencyCode
         ) {
             onClick(displayLoanRecord)
@@ -642,10 +606,8 @@ private fun LoanRecordItem(
     loanRecord: LoanRecord,
     baseCurrency: String,
     loanBaseCurrency: String = "",
-    account: Account? = null,
     onClick: () -> Unit
 ) {
-    val nav = navigation()
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -657,34 +619,8 @@ private fun LoanRecordItem(
             .background(UI.colors.medium, UI.shapes.r4)
             .testTag("loan_record_item")
     ) {
-        if (account != null || loanRecord.interest) {
+        if (loanRecord.interest) {
             Row(Modifier.padding(16.dp)) {
-                if (account != null) {
-                    IvyButton(
-                        backgroundGradient = Gradient.solid(UI.colors.pure),
-                        hasGlow = false,
-                        iconTint = UI.colors.pureInverse,
-                        text = account.name,
-                        iconStart = getCustomIconIdS(
-                            iconName = account.icon,
-                            defaultIcon = R.drawable.ic_custom_account_s
-                        ),
-                        textStyle = UI.typo.c.style(
-                            color = UI.colors.pureInverse,
-                            fontWeight = FontWeight.ExtraBold
-                        ),
-                        padding = 8.dp,
-                        iconEdgePadding = 10.dp
-                    ) {
-                        nav.navigateTo(
-                            TransactionsScreen(
-                                accountId = account.id,
-                                categoryId = null
-                            )
-                        )
-                    }
-                }
-
                 if (loanRecord.interest) {
                     // Spacer(modifier = Modifier.width(8.dp))
 

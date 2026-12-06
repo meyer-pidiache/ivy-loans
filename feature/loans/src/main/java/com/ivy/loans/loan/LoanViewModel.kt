@@ -7,7 +7,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.viewModelScope
-import com.ivy.base.legacy.SharedPrefs
 import com.ivy.base.model.processByType
 import com.ivy.base.time.TimeConverter
 import com.ivy.base.time.TimeProvider
@@ -15,6 +14,7 @@ import com.ivy.data.db.dao.read.LoanRecordDao
 import com.ivy.data.db.dao.read.SettingsDao
 import com.ivy.data.db.dao.write.WriteLoanDao
 import com.ivy.data.model.LoanType
+import com.ivy.design.l0_system.Ivy
 import com.ivy.frp.test.TestIdlingResource
 import com.ivy.legacy.datamodel.Account
 import com.ivy.legacy.datamodel.Loan
@@ -49,7 +49,6 @@ class LoanViewModel @Inject constructor(
     private val loanRecordDao: LoanRecordDao,
     private val settingsDao: SettingsDao,
     private val loanCreator: LoanCreator,
-    private val sharedPrefs: SharedPrefs,
     private val accountCreator: AccountCreator,
     private val loanTransactionsLogic: LoanTransactionsLogic,
     private val loansAct: LoansAct,
@@ -196,7 +195,8 @@ class LoanViewModel @Inject constructor(
             dateTime = timeProvider.utcNow()
 
             defaultCurrencyCode = ioThread {
-                settingsDao.findFirst().currency
+                settingsDao.findFirstOrNull()?.currency
+                    ?: getDefaultFIATCurrency().currencyCode
             }.also {
                 baseCurrencyCode = it
             }
@@ -264,9 +264,22 @@ class LoanViewModel @Inject constructor(
     }
 
     private suspend fun initialiseAccounts() {
-        val accountsList = accountsAct(Unit)
+        var accountsList = accountsAct(Unit)
+        if (accountsList.isEmpty()) {
+            accountCreator.createAccount(
+                data = CreateAccountData(
+                    name = "Loans",
+                    currency = defaultCurrencyCode,
+                    color = Ivy,
+                    icon = "account",
+                    balance = 0.0
+                )
+            ) {}
+            accountsList = accountsAct(Unit)
+        }
+
         accounts = accountsList
-        selectedAccount = defaultAccountId(accountsList)
+        selectedAccount = accountsList.firstOrNull()
         selectedAccount?.let {
             baseCurrencyCode = it.currency ?: defaultCurrencyCode
         }
@@ -365,21 +378,6 @@ class LoanViewModel @Inject constructor(
             }
 
             TestIdlingResource.decrement()
-        }
-    }
-
-    private fun defaultAccountId(
-        accounts: List<Account>,
-    ): Account? {
-        val lastSelectedId =
-            sharedPrefs.getString(SharedPrefs.LAST_SELECTED_ACCOUNT_ID, null)?.let {
-                UUID.fromString(it)
-            }
-
-        lastSelectedId?.let { uuid ->
-            return accounts.find { it.id == uuid }
-        } ?: run {
-            return if (accounts.isNotEmpty()) accounts[0] else null
         }
     }
 
