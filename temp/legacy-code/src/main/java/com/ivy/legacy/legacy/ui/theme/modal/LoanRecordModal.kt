@@ -104,9 +104,6 @@ fun BoxWithConstraintsScope.LoanRecordModal(
     var selectedAcc by remember(modal) {
         mutableStateOf(modal?.selectedAccount)
     }
-    var createLoanRecordTrans by remember(modal) {
-        mutableStateOf(modal?.createLoanRecordTransaction ?: false)
-    }
     var loanInterest by remember(modal) {
         mutableStateOf(modal?.isLoanInterest ?: false)
     }
@@ -149,7 +146,6 @@ fun BoxWithConstraintsScope.LoanRecordModal(
                         dateTime = dateTime,
                         loanRecordInterest = loanInterest,
                         selectedAccount = selectedAcc,
-                        createLoanRecordTransaction = createLoanRecordTrans,
                         reCalculateAmount = reCalculate,
                         loanRecordType = loanRecordType,
 
@@ -270,16 +266,6 @@ fun BoxWithConstraintsScope.LoanRecordModal(
 
         Spacer(Modifier.height(16.dp))
 
-        IvyCheckboxWithText(
-            modifier = Modifier
-                .padding(start = 16.dp)
-                .align(Alignment.Start),
-            text = stringResource(R.string.create_main_transaction),
-            checked = createLoanRecordTrans
-        ) {
-            createLoanRecordTrans = it
-        }
-
         AnimatedVisibility(visible = loanRecordType == LoanRecordType.DECREASE) {
             IvyCheckboxWithText(
                 modifier = Modifier
@@ -371,7 +357,6 @@ fun BoxWithConstraintsScope.LoanRecordModal(
             dateTime = dateTime,
             loanRecordInterest = loanInterest,
             selectedAccount = selectedAcc,
-            createLoanRecordTransaction = createLoanRecordTrans,
             reCalculateAmount = reCalculate,
             loanRecordType = loanRecordType,
 

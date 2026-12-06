@@ -1,0 +1,467 @@
+package com.ivy.settings
+
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.BoxWithConstraintsScope
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.ivy.base.legacy.Theme
+import com.ivy.design.l0_system.UI
+import com.ivy.design.l0_system.style
+import com.ivy.design.l1_buildingBlocks.IconScale
+import com.ivy.design.l1_buildingBlocks.IvyIconScaled
+import com.ivy.design.utils.thenIf
+import com.ivy.legacy.IvyWalletPreview
+import com.ivy.legacy.rootScreen
+import com.ivy.legacy.utils.drawColoredShadow
+import com.ivy.navigation.navigation
+import com.ivy.navigation.screenScopedViewModel
+import com.ivy.ui.R
+import com.ivy.wallet.domain.data.IvyCurrency
+import com.ivy.wallet.ui.theme.Gradient
+import com.ivy.wallet.ui.theme.Gray
+import com.ivy.wallet.ui.theme.White
+import com.ivy.wallet.ui.theme.components.IvySwitch
+import com.ivy.wallet.ui.theme.components.IvyToolbar
+import com.ivy.wallet.ui.theme.modal.CurrencyModal
+import java.util.Locale
+
+@ExperimentalFoundationApi
+@Composable
+fun BoxWithConstraintsScope.SettingsScreen() {
+    val viewModel: SettingsViewModel = screenScopedViewModel()
+    val uiState = viewModel.uiState()
+
+    UI(
+        currencyCode = uiState.currencyCode,
+        theme = uiState.currentTheme,
+        onSwitchTheme = {
+            viewModel.onEvent(SettingsEvent.SwitchTheme)
+        },
+        lockApp = uiState.lockApp,
+        languageOptionVisible = uiState.languageOptionVisible,
+        onSetCurrency = {
+            viewModel.onEvent(SettingsEvent.SetCurrency(it))
+        },
+        onSetLockApp = {
+            viewModel.onEvent(SettingsEvent.SetLockApp(it))
+        },
+        onSwitchLanguage = {
+            viewModel.onEvent(SettingsEvent.SwitchLanguage)
+        }
+    )
+}
+
+@ExperimentalFoundationApi
+@Composable
+@Suppress("LongMethod")
+private fun BoxWithConstraintsScope.UI(
+    currencyCode: String,
+    theme: Theme,
+    onSwitchTheme: () -> Unit,
+    lockApp: Boolean,
+    languageOptionVisible: Boolean,
+    onSetCurrency: (String) -> Unit,
+    onSetLockApp: (Boolean) -> Unit = {},
+    onSwitchLanguage: () -> Unit = {}
+) {
+    var currencyModalVisible by remember { mutableStateOf(false) }
+    val nav = navigation()
+
+    LazyColumn(
+        modifier = Modifier
+            .fillMaxSize()
+            .statusBarsPadding()
+            .navigationBarsPadding()
+            .testTag("settings_lazy_column")
+    ) {
+        stickyHeader {
+            IvyToolbar(
+                onBack = { nav.onBackPressed() },
+            ) {
+                Spacer(Modifier.weight(1f))
+
+                val rootScreen = rootScreen()
+                Text(
+                    text = "${rootScreen.buildVersionName} (${rootScreen.buildVersionCode})",
+                    style = UI.typo.nC.style(
+                        color = UI.colors.gray,
+                        fontWeight = FontWeight.Bold
+                    )
+                )
+
+                Spacer(Modifier.width(32.dp))
+            }
+        }
+
+        item {
+            Spacer(Modifier.height(8.dp))
+
+            Text(
+                modifier = Modifier.padding(start = 32.dp),
+                text = stringResource(R.string.settings),
+                style = UI.typo.h2.style(
+                    fontWeight = FontWeight.Black
+                )
+            )
+
+            Spacer(Modifier.height(24.dp))
+
+            CurrencyButton(currency = currencyCode) {
+                currencyModalVisible = true
+            }
+        }
+
+        item {
+            SettingsSectionDivider(text = stringResource(R.string.app_settings))
+
+            Spacer(Modifier.height(16.dp))
+
+            AppThemeButton(
+                icon = when (theme) {
+                    Theme.LIGHT -> R.drawable.home_more_menu_light_mode
+                    Theme.DARK -> R.drawable.home_more_menu_dark_mode
+                    Theme.AMOLED_DARK -> R.drawable.home_more_menu_amoled_dark_mode
+                    Theme.AUTO -> R.drawable.home_more_menu_auto_mode
+                },
+                label = when (theme) {
+                    Theme.LIGHT -> stringResource(R.string.light_mode)
+                    Theme.DARK -> stringResource(R.string.dark_mode)
+                    Theme.AMOLED_DARK -> stringResource(R.string.amoled_mode)
+                    Theme.AUTO -> stringResource(R.string.auto_mode)
+                }
+            ) {
+                onSwitchTheme()
+            }
+
+            Spacer(Modifier.height(12.dp))
+
+            if (languageOptionVisible) {
+                SettingsDefaultButton(
+                    icon = R.drawable.ic_vue_location_global,
+                    iconPadding = 6.dp,
+                    text = stringResource(R.string.language),
+                    description = Locale.getDefault().displayName
+                ) {
+                    onSwitchLanguage()
+                }
+
+                Spacer(Modifier.height(12.dp))
+            }
+
+            AppSwitch(
+                lockApp = lockApp,
+                onSetLockApp = onSetLockApp,
+                text = stringResource(R.string.lock_app),
+                icon = R.drawable.ic_custom_fingerprint_m
+            )
+        }
+
+        item {
+            Spacer(modifier = Modifier.height(120.dp)) // last item spacer
+        }
+    }
+
+    CurrencyModal(
+        title = stringResource(R.string.set_currency),
+        initialCurrency = IvyCurrency.fromCode(currencyCode),
+        visible = currencyModalVisible,
+        dismiss = { currencyModalVisible = false }
+    ) {
+        onSetCurrency(it)
+    }
+}
+
+@Composable
+private fun AppThemeButton(
+    @DrawableRes icon: Int,
+    label: String,
+    onClick: () -> Unit
+) {
+    SettingsPrimaryButton(
+        icon = icon,
+        text = label,
+        backgroundGradient = Gradient.solid(UI.colors.medium),
+        textColor = UI.colors.pureInverse,
+        iconPadding = 6.dp,
+        description = stringResource(R.string.tap_to_switch_theme),
+        onClick = onClick
+    )
+}
+
+@Composable
+private fun AppSwitch(
+    lockApp: Boolean,
+    onSetLockApp: (Boolean) -> Unit,
+    text: String,
+    icon: Int,
+    description: String = "",
+) {
+    SettingsButtonRow(
+        onClick = {
+            onSetLockApp(!lockApp)
+        }
+    ) {
+        Spacer(Modifier.width(12.dp))
+
+        IvyIconScaled(
+            icon = icon,
+            tint = UI.colors.pureInverse,
+            iconScale = IconScale.M,
+            padding = 0.dp
+        )
+
+        Spacer(Modifier.width(8.dp))
+
+        Column(
+            Modifier
+                .weight(1f)
+                .padding(top = 20.dp, bottom = 20.dp, end = 8.dp)
+        ) {
+            Text(
+                text = text,
+                style = UI.typo.b2.style(
+                    color = UI.colors.pureInverse,
+                    fontWeight = FontWeight.Bold
+                )
+            )
+            if (description.isNotEmpty()) {
+                Text(
+                    modifier = Modifier.padding(end = 8.dp),
+                    text = description,
+                    style = UI.typo.nB2.style(
+                        color = Gray,
+                        fontWeight = FontWeight.Normal
+                    ).copy(fontSize = 14.sp)
+                )
+            }
+        }
+
+        IvySwitch(enabled = lockApp) {
+            onSetLockApp(it)
+        }
+
+        Spacer(Modifier.width(16.dp))
+    }
+}
+
+@Composable
+private fun SettingsPrimaryButton(
+    @DrawableRes icon: Int,
+    text: String,
+    hasShadow: Boolean = false,
+    backgroundGradient: Gradient = Gradient.solid(UI.colors.medium),
+    textColor: Color = White,
+    iconPadding: Dp = 0.dp,
+    description: String? = null,
+    onClick: () -> Unit
+) {
+    SettingsButtonRow(
+        hasShadow = hasShadow,
+        backgroundGradient = backgroundGradient,
+        onClick = onClick
+    ) {
+        Spacer(Modifier.width(12.dp))
+
+        IvyIconScaled(
+            icon = icon,
+            tint = textColor,
+            iconScale = IconScale.M,
+            padding = iconPadding
+        )
+
+        Spacer(Modifier.width(8.dp))
+
+        Column(
+            Modifier
+                .weight(1f)
+                .padding(top = 20.dp, bottom = 20.dp, end = 8.dp)
+        ) {
+            Text(
+                text = text,
+                style = UI.typo.b2.style(
+                    color = textColor,
+                    fontWeight = FontWeight.Bold,
+                )
+            )
+            if (!description.isNullOrEmpty()) {
+                Text(
+                    modifier = Modifier.padding(end = 8.dp),
+                    text = description,
+                    style = UI.typo.nB2.style(
+                        color = Gray,
+                        fontWeight = FontWeight.Normal
+                    ).copy(fontSize = 14.sp)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SettingsButtonRow(
+    onClick: (() -> Unit)?,
+    hasShadow: Boolean = false,
+    backgroundGradient: Gradient = Gradient.solid(UI.colors.medium),
+    content: @Composable RowScope.() -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .padding(horizontal = 16.dp)
+            .thenIf(hasShadow) {
+                drawColoredShadow(color = backgroundGradient.startColor)
+            }
+            .fillMaxWidth()
+            .clip(UI.shapes.r4)
+            .background(backgroundGradient.asHorizontalBrush(), UI.shapes.r4)
+            .thenIf(onClick != null) {
+                clickable {
+                    onClick?.invoke()
+                }
+            },
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        content()
+    }
+}
+
+@Composable
+private fun CurrencyButton(
+    currency: String,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp)
+            .clip(UI.shapes.r4)
+            .border(2.dp, UI.colors.medium, UI.shapes.r4)
+            .clickable {
+                onClick()
+            },
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Spacer(Modifier.width(12.dp))
+
+        IvyIconScaled(
+            icon = R.drawable.ic_currency,
+            iconScale = IconScale.M,
+            padding = 0.dp
+        )
+
+        Spacer(Modifier.width(8.dp))
+
+        Text(
+            modifier = Modifier.padding(vertical = 20.dp),
+            text = stringResource(R.string.set_currency),
+            style = UI.typo.b2.style(
+                color = UI.colors.pureInverse,
+                fontWeight = FontWeight.Bold
+            )
+        )
+
+        Spacer(Modifier.weight(1f))
+
+        Text(
+            text = currency,
+            style = UI.typo.b1.style(
+                color = UI.colors.pureInverse,
+                fontWeight = FontWeight.ExtraBold
+            )
+        )
+
+        Spacer(Modifier.height(4.dp))
+
+        IvyIconScaled(
+            icon = R.drawable.ic_arrow_right,
+            iconScale = IconScale.M
+        )
+
+        Spacer(Modifier.width(24.dp))
+    }
+}
+
+@Composable
+private fun SettingsSectionDivider(
+    text: String,
+    color: Color = Gray
+) {
+    Column {
+        Spacer(Modifier.height(32.dp))
+
+        Text(
+            modifier = Modifier.padding(start = 32.dp),
+            text = text,
+            style = UI.typo.b2.style(
+                color = color,
+                fontWeight = FontWeight.Bold
+            )
+        )
+    }
+}
+
+@Composable
+private fun SettingsDefaultButton(
+    @DrawableRes icon: Int,
+    text: String,
+    iconPadding: Dp = 0.dp,
+    description: String? = null,
+    onClick: () -> Unit,
+) {
+    SettingsPrimaryButton(
+        icon = icon,
+        text = text,
+        backgroundGradient = Gradient.solid(UI.colors.medium),
+        textColor = UI.colors.pureInverse,
+        iconPadding = iconPadding,
+        description = description
+    ) {
+        onClick()
+    }
+}
+
+@ExperimentalFoundationApi
+@Preview
+@Composable
+private fun Preview(theme: Theme = Theme.LIGHT) {
+    IvyWalletPreview(theme) {
+        UI(
+            currencyCode = "BGN",
+            theme = Theme.AUTO,
+            onSwitchTheme = {},
+            lockApp = false,
+            languageOptionVisible = true,
+            onSetCurrency = {},
+        )
+    }
+}

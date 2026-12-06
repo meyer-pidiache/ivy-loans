@@ -47,8 +47,6 @@ class RootViewModel @Inject constructor(
         const val USER_INACTIVITY_TIME_LIMIT = 60 // Time in seconds
     }
 
-    private var appLockEnabled = false
-
     private val _appLocked = MutableStateFlow<Boolean?>(null)
     val appLocked = _appLocked.readOnly()
 
@@ -73,11 +71,13 @@ class RootViewModel @Inject constructor(
             TestIdlingResource.increment()
 
             ioThread {
-                appLockEnabled = sharedPrefs.getBoolean(SharedPrefs.APP_LOCK_ENABLED, false)
+                val appLockEnabled = sharedPrefs.getBoolean(SharedPrefs.APP_LOCK_ENABLED, false)
                 // initial app locked state
                 _appLocked.value = appLockEnabled
 
-                nav.navigateTo(LoansScreen)
+                if (nav.currentScreen == null) {
+                    nav.navigateTo(LoansScreen)
+                }
             }
 
             TestIdlingResource.decrement()
@@ -126,7 +126,7 @@ class RootViewModel @Inject constructor(
 
     // App Lock & UserInactivity --------------------------------------------------------------------
     fun isAppLockEnabled(): Boolean {
-        return appLockEnabled
+        return sharedPrefs.getBoolean(SharedPrefs.APP_LOCK_ENABLED, false)
     }
 
     fun isAppLocked(): Boolean {

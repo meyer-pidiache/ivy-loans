@@ -9,6 +9,7 @@ import com.ivy.loans.loandetails.LoanDetailsScreen
 import com.ivy.navigation.LoanDetailsScreen
 import com.ivy.navigation.LoansScreen
 import com.ivy.navigation.Screen
+import com.ivy.settings.SettingsScreen as SettingsScreenContent
 
 @ExperimentalFoundationApi
 @ExperimentalAnimationApi
@@ -22,6 +23,7 @@ fun BoxWithConstraintsScope.IvyNavGraph(screen: Screen?) {
 
         is LoansScreen -> LoansScreen(screen = screen)
         is LoanDetailsScreen -> LoanDetailsScreen(screen = screen)
+        is com.ivy.navigation.SettingsScreen -> SettingsScreenContent()
         else -> {
             // show nothing
         }

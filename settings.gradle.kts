@@ -13,6 +13,7 @@ dependencyResolutionManagement {
 rootProject.name = "IvyLoans"
 include(":app")
 include(":feature:loans")
+include(":feature:settings")
 include(":shared:base")
 include(":shared:data:core")
 include(":shared:data:core-testing")

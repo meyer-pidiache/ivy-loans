@@ -47,12 +47,14 @@ import com.ivy.loans.loan.Constants.SWIPE_HORIZONTAL_THRESHOLD
 import com.ivy.loans.loan.data.DisplayLoan
 import com.ivy.navigation.LoanDetailsScreen
 import com.ivy.navigation.LoansScreen
+import com.ivy.navigation.SettingsScreen
 import com.ivy.navigation.navigation
 import com.ivy.ui.R
 import com.ivy.ui.rememberScrollPositionListState
 import com.ivy.wallet.ui.theme.Blue
 import com.ivy.wallet.ui.theme.Gray
 import com.ivy.wallet.ui.theme.components.BalanceRow
+import com.ivy.wallet.ui.theme.components.CircleButton
 import com.ivy.wallet.ui.theme.components.ItemIconSDefaultIcon
 import com.ivy.wallet.ui.theme.components.IvyIcon
 import com.ivy.wallet.ui.theme.components.ProgressBar
@@ -101,6 +103,7 @@ private fun BoxWithConstraintsScope.UI(
 
         Toolbar(
             setReorderModalVisible = { onEventHandler.invoke(LoanScreenEvent.OnReOrderModalShow(show = it)) },
+            onOpenSettings = { nav.navigateTo(SettingsScreen) },
             state.totalOweAmount,
             state.totalOwedAmount
         )
@@ -215,6 +218,7 @@ private fun BoxWithConstraintsScope.UI(
 @Composable
 private fun Toolbar(
     setReorderModalVisible: (Boolean) -> Unit,
+    onOpenSettings: () -> Unit,
     totalOweAmount: String,
     totalOwedAmount: String
 ) {
@@ -251,6 +255,14 @@ private fun Toolbar(
                 )
             }
         }
+
+        CircleButton(
+            icon = R.drawable.home_more_menu_settings,
+            contentDescription = stringResource(R.string.settings),
+            onClick = onOpenSettings
+        )
+
+        Spacer(Modifier.width(12.dp))
 
         ReorderButton {
             setReorderModalVisible(true)

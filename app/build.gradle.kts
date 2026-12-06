@@ -121,6 +121,7 @@ android {
 
 dependencies {
     implementation(projects.feature.loans)
+    implementation(projects.feature.settings)
     implementation(projects.shared.base)
     implementation(projects.shared.data.core)
     implementation(projects.shared.domain)

@@ -62,7 +62,7 @@ internal fun BoxWithConstraintsScope.LoanBottomBar(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Tab(
-            icon = R.drawable.ic_custom_loan_s,
+            icon = R.drawable.ic_time,
             name = "Pending",
             selected = tab == LoanTab.PENDING,
             selectedColor = Purple
@@ -73,7 +73,7 @@ internal fun BoxWithConstraintsScope.LoanBottomBar(
         Spacer(Modifier.width(FAB_BUTTON_SIZE))
 
         Tab(
-            icon = R.drawable.ic_custom_loan_s,
+            icon = R.drawable.ic_check,
             name = "Completed",
             selected = tab == LoanTab.COMPLETED,
             selectedColor = Green
