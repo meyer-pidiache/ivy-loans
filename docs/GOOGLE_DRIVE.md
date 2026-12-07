@@ -58,6 +58,12 @@ done once by the project owner.
 7. Re-run the build. No secret needs to be committed: Android OAuth clients are
    verified by package name plus signing certificate.
 
+> The **Internal Release** workflow ships the `demo` variant, which uses
+> `applicationIdSuffix = ".debug"` and the debug signing key. To test Google
+> Drive on those APKs, register the **`com.ivy.loans.app.debug`** OAuth client
+> with the debug SHA-1 above. The `com.ivy.loans.app` client is only needed for
+> a build signed with the release key.
+
 ## Troubleshooting
 
 - `Could not link Google Drive` right after tapping the button usually means the
