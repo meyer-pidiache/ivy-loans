@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -36,6 +37,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ivy.base.legacy.Theme
+import com.ivy.data.drive.DriveBackups
+import com.ivy.data.drive.DriveState
+import com.ivy.data.drive.DriveStatus
 import com.ivy.design.l0_system.UI
 import com.ivy.design.l0_system.style
 import com.ivy.design.l1_buildingBlocks.IconScale
@@ -54,6 +58,9 @@ import com.ivy.wallet.ui.theme.White
 import com.ivy.wallet.ui.theme.components.IvySwitch
 import com.ivy.wallet.ui.theme.components.IvyToolbar
 import com.ivy.wallet.ui.theme.modal.CurrencyModal
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 @ExperimentalFoundationApi
@@ -78,7 +85,8 @@ fun BoxWithConstraintsScope.SettingsScreen() {
         },
         onSwitchLanguage = {
             viewModel.onEvent(SettingsEvent.SwitchLanguage)
-        }
+        },
+        drive = viewModel.drive
     )
 }
 
@@ -93,9 +101,11 @@ private fun BoxWithConstraintsScope.UI(
     languageOptionVisible: Boolean,
     onSetCurrency: (String) -> Unit,
     onSetLockApp: (Boolean) -> Unit = {},
-    onSwitchLanguage: () -> Unit = {}
+    onSwitchLanguage: () -> Unit = {},
+    drive: DriveBackups? = null,
 ) {
     var currencyModalVisible by remember { mutableStateOf(false) }
+    var backupsModalVisible by remember { mutableStateOf(false) }
     val nav = navigation()
 
     LazyColumn(
@@ -185,6 +195,16 @@ private fun BoxWithConstraintsScope.UI(
                 text = stringResource(R.string.lock_app),
                 icon = R.drawable.ic_custom_fingerprint_m
             )
+
+            if (drive != null) {
+                val driveState by drive.state.collectAsState()
+
+                Spacer(Modifier.height(12.dp))
+
+                BackupsButton(state = driveState) {
+                    backupsModalVisible = true
+                }
+            }
         }
 
         item {
@@ -199,6 +219,14 @@ private fun BoxWithConstraintsScope.UI(
         dismiss = { currencyModalVisible = false }
     ) {
         onSetCurrency(it)
+    }
+
+    if (drive != null) {
+        BackupsModal(
+            visible = backupsModalVisible,
+            dismiss = { backupsModalVisible = false },
+            drive = drive
+        )
     }
 }
 
@@ -274,6 +302,41 @@ private fun AppSwitch(
         Spacer(Modifier.width(16.dp))
     }
 }
+
+@Composable
+private fun BackupsButton(
+    state: DriveState,
+    onClick: () -> Unit
+) {
+    val description = when {
+        !state.linked -> stringResource(R.string.backups_not_linked)
+        state.status == DriveStatus.NEEDS_PERMISSION -> {
+            stringResource(R.string.backups_needs_permission)
+        }
+
+        state.status == DriveStatus.REVIEW_COPY -> {
+            stringResource(R.string.backups_review_copy)
+        }
+
+        state.lastCopy != null -> {
+            stringResource(R.string.backups_last_copy, formatBackupDate(state.lastCopy!!))
+        }
+
+        else -> stringResource(R.string.backups_first_copy_pending)
+    }
+
+    SettingsDefaultButton(
+        icon = R.drawable.ic_vue_brands_drive,
+        text = stringResource(R.string.backups),
+        description = description,
+        onClick = onClick
+    )
+}
+
+private fun formatBackupDate(instant: Instant): String =
+    DateTimeFormatter.ofPattern("dd/MM/uuuu HH:mm")
+        .withZone(ZoneId.systemDefault())
+        .format(instant)
 
 @Composable
 private fun SettingsPrimaryButton(

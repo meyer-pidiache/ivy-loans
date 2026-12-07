@@ -14,6 +14,7 @@ dependencies {
     implementation(projects.shared.ui.navigation)
     implementation(projects.temp.legacyCode)
     implementation(projects.temp.oldDesign)
+    implementation(libs.google.play.auth)
 
     testImplementation(projects.shared.ui.testing)
 }
