@@ -39,35 +39,43 @@ done once by the project owner.
 
    | Build | Package name | Signing key |
    | --- | --- | --- |
-   | Release | `com.ivy.loans.app` | `sign.jks` used by the release workflow |
+   | Release | `com.ivy.loans.app` | `sign.jks` (release keystore) |
    | Demo / debug | `com.ivy.loans.app.debug` | `debug.jks` |
 
    The **SHA-1** must match the certificate that actually signs the APK. The
-   debug key is committed in the repository (`debug.jks`); its signing config is
-   in `app/build.gradle.kts`. Its fingerprint is:
+   current fingerprints are:
 
    ```
+   Release (com.ivy.loans.app)
+   08:DA:46:99:70:48:96:DE:53:05:D4:13:0C:2C:6C:59:D2:EE:02:04
+
+   Demo / debug (com.ivy.loans.app.debug)
    96:27:30:45:9B:10:6B:8A:A8:FB:22:54:30:DE:B6:A9:7C:55:96:99
    ```
 
-   Get the release SHA-1 with:
+   The debug key is committed in the repository (`debug.jks`); its signing config
+   is in `app/build.gradle.kts`. The release keystore is **not** committed: it is
+   stored in CI as the `SIGNING_STORE_BASE64`, `SIGNING_STORE_PASSWORD`,
+   `SIGNING_KEY_ALIAS` and `SIGNING_KEY_PASSWORD` secrets. Keep a secure offline
+   backup of `sign.jks` and its password: losing them means no future APK can
+   update the installed app.
+
+   To read the fingerprints from a keystore:
 
    ```bash
-   keytool -list -v -keystore sign.jks -alias "$SIGNING_KEY_ALIAS"
+   keytool -list -v -keystore sign.jks -alias "$SIGNING_KEY_ALIAS" | grep SHA1
    ```
 
    The SHA-1 is a public certificate fingerprint, not a secret: Google uses it
-   only to verify which signing certificate may use the OAuth client. The release
-   keystore (`sign.jks`) is not in the repository; CI reads it from secrets.
+   only to verify which signing certificate may use the OAuth client.
 
 7. Re-run the build. No secret needs to be committed: Android OAuth clients are
    verified by package name plus signing certificate.
 
-> The **Internal Release** workflow ships the `demo` variant, which uses
-> `applicationIdSuffix = ".debug"` and the debug signing key. To test Google
-> Drive on those APKs, register the **`com.ivy.loans.app.debug`** OAuth client
-> with the debug SHA-1 above. The `com.ivy.loans.app` client is only needed for
-> a build signed with the release key.
+> The **Internal Release** workflow ships the `release` variant
+> (`com.ivy.loans.app`, signed with `sign.jks`), so it uses the release SHA-1
+> above. The demo APK built by the **APK** workflow uses
+> `com.ivy.loans.app.debug` and the debug SHA-1.
 
 ## Troubleshooting
 

@@ -15,11 +15,21 @@ jobs:
     permissions:
       contents: write
 
+    env:
+      SIGNING_STORE_PASSWORD: ${{ secrets.SIGNING_STORE_PASSWORD }}
+      SIGNING_KEY_ALIAS: ${{ secrets.SIGNING_KEY_ALIAS }}
+      SIGNING_KEY_PASSWORD: ${{ secrets.SIGNING_KEY_PASSWORD }}
+
     steps:
       - name: Checkout GIT
         uses: actions/checkout@v4
         with:
           fetch-depth: 0 # Fetch all history for all branches and tags
+
+      - name: Decode release keystore
+        env:
+          SIGNING_STORE_BASE64: ${{ secrets.SIGNING_STORE_BASE64 }}
+        run: printf '%s' "$SIGNING_STORE_BASE64" | base64 -d > sign.jks
 
       - name: Setup Java SDK
         uses: actions/setup-java@v4
@@ -56,14 +66,14 @@ jobs:
           git push origin $TAG_NAME || true
           echo "TAG_NAME=$TAG_NAME" >> $GITHUB_ENV
 
-      - name: Build Demo APK
-        run: ./gradlew assembleDemo
+      - name: Build Release APK
+        run: ./gradlew assembleRelease
 
       - name: Upload APK to Github Actions
         uses: actions/upload-artifact@v4
         with:
-          name: Ivy-Loans-Demo.apk
-          path: app/build/outputs/apk/demo/app-demo.apk
+          name: Ivy-Loans-Release.apk
+          path: app/build/outputs/apk/release/app-release.apk
 
       - name: Prepare changelog for GitHub Release
         id: changelog
@@ -91,6 +101,10 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           upload_url: ${{ steps.create_github_release.outputs.upload_url }}
-          asset_path: app/build/outputs/apk/demo/app-demo.apk
+          asset_path: app/build/outputs/apk/release/app-release.apk
           asset_name: Ivy-Loans-${{ env.TAG_NAME }}.apk
           asset_content_type: application/vnd.android.package-archive
+
+      - name: Remove release keystore
+        if: always()
+        run: rm -f sign.jks
