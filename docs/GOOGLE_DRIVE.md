@@ -43,7 +43,8 @@ done once by the project owner.
    | Demo / debug | `com.ivy.loans.app.debug` | `debug.jks` |
 
    The **SHA-1** must match the certificate that actually signs the APK. The
-   repository `debug.jks` (password `IVY7834!DEbug`, alias `debug`) has:
+   debug key is committed in the repository (`debug.jks`); its signing config is
+   in `app/build.gradle.kts`. Its fingerprint is:
 
    ```
    96:27:30:45:9B:10:6B:8A:A8:FB:22:54:30:DE:B6:A9:7C:55:96:99
@@ -54,6 +55,10 @@ done once by the project owner.
    ```bash
    keytool -list -v -keystore sign.jks -alias "$SIGNING_KEY_ALIAS"
    ```
+
+   The SHA-1 is a public certificate fingerprint, not a secret: Google uses it
+   only to verify which signing certificate may use the OAuth client. The release
+   keystore (`sign.jks`) is not in the repository; CI reads it from secrets.
 
 7. Re-run the build. No secret needs to be committed: Android OAuth clients are
    verified by package name plus signing certificate.
