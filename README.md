@@ -12,6 +12,7 @@ Ivy Loans is extracted from [Ivy Wallet](https://github.com/Ivy-Apps/ivy-wallet)
 - Mark loans as completed and reorder the list
 - Multi-currency amounts, using the currency of the hidden default account
 - Material 3 theming (light/dark/AMOLED) inherited from Ivy Wallet
+- Optional backups to the user's own Google Drive ([setup](docs/GOOGLE_DRIVE.md))
 
 There is intentionally **no wallet/account setup**. The app creates a single hidden default account the first time it starts and binds all loans to it. You only ever see loans.
 

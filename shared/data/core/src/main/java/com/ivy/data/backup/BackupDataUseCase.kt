@@ -204,6 +204,7 @@ class BackupDataUseCase @Inject constructor(
         jsonString: String,
         onProgress: suspend (Double) -> Unit = {},
         clearCacheDir: Boolean = false,
+        replaceLoans: Boolean = false,
     ): ImportResult {
         val modifiedJsonString = accommodateExistingAccountsAndCategories(jsonString)
         val ivyWalletCompleteData = modifiedJsonString?.let {
@@ -211,7 +212,11 @@ class BackupDataUseCase @Inject constructor(
         } ?: error("Failed to parse backup JSON.")
 
         onProgress(0.4)
-        insertDataToDb(completeData = ivyWalletCompleteData, onProgress = onProgress)
+        insertDataToDb(
+            completeData = ivyWalletCompleteData,
+            onProgress = onProgress,
+            replaceLoans = replaceLoans
+        )
         onProgress(1.0)
 
         if (clearCacheDir) {
@@ -243,7 +248,8 @@ class BackupDataUseCase @Inject constructor(
 
     private suspend fun insertDataToDb(
         completeData: IvyWalletCompleteData,
-        onProgress: suspend (progressPercent: Double) -> Unit = {}
+        onProgress: suspend (progressPercent: Double) -> Unit = {},
+        replaceLoans: Boolean = false,
     ) {
         withContext(dispatchersProvider.io) {
             transactionWriter.saveMany(completeData.transactions)
@@ -265,6 +271,11 @@ class BackupDataUseCase @Inject constructor(
             categories.await()
 
             onProgress(0.7)
+
+            if (replaceLoans) {
+                loanRecordWriter.deleteAll()
+                loanWriter.deleteAll()
+            }
 
             val loans = async { loanWriter.saveMany(completeData.loans) }
             val loanRecords =
