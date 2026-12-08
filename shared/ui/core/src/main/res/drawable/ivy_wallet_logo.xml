@@ -17,10 +17,10 @@
           android:type="linear">
         <item
             android:offset="0"
-            android:color="#FF49F2C8" />
+            android:color="#FFF249C8" />
         <item
             android:offset="1"
-            android:color="#FF14CC9E" />
+            android:color="#FFCC149E" />
       </gradient>
     </aapt:attr>
   </path>

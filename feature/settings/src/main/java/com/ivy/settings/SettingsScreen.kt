@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.ivy.base.legacy.Theme
+import com.ivy.base.numberformat.NumberFormatMode
 import com.ivy.data.drive.DriveBackups
 import com.ivy.data.drive.DriveState
 import com.ivy.data.drive.DriveStatus
@@ -72,6 +73,7 @@ fun BoxWithConstraintsScope.SettingsScreen() {
     UI(
         currencyCode = uiState.currencyCode,
         theme = uiState.currentTheme,
+        numberFormat = uiState.numberFormat,
         onSwitchTheme = {
             viewModel.onEvent(SettingsEvent.SwitchTheme)
         },
@@ -79,6 +81,9 @@ fun BoxWithConstraintsScope.SettingsScreen() {
         languageOptionVisible = uiState.languageOptionVisible,
         onSetCurrency = {
             viewModel.onEvent(SettingsEvent.SetCurrency(it))
+        },
+        onSetNumberFormat = {
+            viewModel.onEvent(SettingsEvent.SetNumberFormat(it))
         },
         onSetLockApp = {
             viewModel.onEvent(SettingsEvent.SetLockApp(it))
@@ -96,15 +101,18 @@ fun BoxWithConstraintsScope.SettingsScreen() {
 private fun BoxWithConstraintsScope.UI(
     currencyCode: String,
     theme: Theme,
+    numberFormat: NumberFormatMode,
     onSwitchTheme: () -> Unit,
     lockApp: Boolean,
     languageOptionVisible: Boolean,
     onSetCurrency: (String) -> Unit,
+    onSetNumberFormat: (NumberFormatMode) -> Unit,
     onSetLockApp: (Boolean) -> Unit = {},
     onSwitchLanguage: () -> Unit = {},
     drive: DriveBackups? = null,
 ) {
     var currencyModalVisible by remember { mutableStateOf(false) }
+    var numberFormatModalVisible by remember { mutableStateOf(false) }
     var backupsModalVisible by remember { mutableStateOf(false) }
     val nav = navigation()
 
@@ -189,6 +197,20 @@ private fun BoxWithConstraintsScope.UI(
                 Spacer(Modifier.height(12.dp))
             }
 
+            SettingsDefaultButton(
+                icon = R.drawable.ic_format_text,
+                iconPadding = 6.dp,
+                text = stringResource(R.string.number_format),
+                description = stringResource(
+                    R.string.number_format_example,
+                    numberFormat.example()
+                )
+            ) {
+                numberFormatModalVisible = true
+            }
+
+            Spacer(Modifier.height(12.dp))
+
             AppSwitch(
                 lockApp = lockApp,
                 onSetLockApp = onSetLockApp,
@@ -220,6 +242,13 @@ private fun BoxWithConstraintsScope.UI(
     ) {
         onSetCurrency(it)
     }
+
+    NumberFormatModal(
+        visible = numberFormatModalVisible,
+        selected = numberFormat,
+        dismiss = { numberFormatModalVisible = false },
+        onSelect = onSetNumberFormat
+    )
 
     if (drive != null) {
         BackupsModal(
@@ -327,6 +356,7 @@ private fun BackupsButton(
 
     SettingsDefaultButton(
         icon = R.drawable.ic_vue_brands_drive,
+        iconPadding = 8.dp,
         text = stringResource(R.string.backups),
         description = description,
         onClick = onClick
@@ -521,10 +551,12 @@ private fun Preview(theme: Theme = Theme.LIGHT) {
         UI(
             currencyCode = "BGN",
             theme = Theme.AUTO,
+            numberFormat = NumberFormatMode.SYSTEM,
             onSwitchTheme = {},
             lockApp = false,
             languageOptionVisible = true,
             onSetCurrency = {},
+            onSetNumberFormat = {},
         )
     }
 }

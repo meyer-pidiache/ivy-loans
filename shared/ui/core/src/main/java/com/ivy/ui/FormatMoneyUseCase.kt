@@ -1,11 +1,11 @@
 package com.ivy.ui
 
 import android.content.Context
+import com.ivy.base.numberformat.NumberFormatPreferences
 import com.ivy.domain.features.Features
 import com.ivy.ui.time.DevicePreferences
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.text.DecimalFormat
-import java.text.DecimalFormatSymbols
 import javax.inject.Inject
 import kotlin.math.abs
 
@@ -20,28 +20,26 @@ class FormatMoneyUseCase @Inject constructor(
 ) {
 
     private val locale = devicePreferences.locale()
-    private val withoutDecimalFormatter = DecimalFormat("###,###", DecimalFormatSymbols(locale))
-    private val withDecimalFormatter = DecimalFormat("###,###.00", DecimalFormatSymbols(locale))
-    private val shortenAmountFormatter = DecimalFormat("###,###.##", DecimalFormatSymbols(locale))
+
+    private fun formatter(pattern: String): DecimalFormat =
+        DecimalFormat(pattern, NumberFormatPreferences.mode.symbols(locale))
 
     suspend fun format(value: Double, shortenAmount: Boolean): String {
         if (abs(value) >= THOUSAND && shortenAmount) {
+            val shortenFormatter = formatter("###,###.##")
             val result = if (abs(value) >= BILLION) {
-                "${shortenAmountFormatter.format(value / BILLION)}b"
+                "${shortenFormatter.format(value / BILLION)}b"
             } else if (abs(value) >= MILLION) {
-                "${shortenAmountFormatter.format(value / MILLION)}m"
+                "${shortenFormatter.format(value / MILLION)}m"
             } else {
-                "${shortenAmountFormatter.format(value / THOUSAND)}k"
+                "${shortenFormatter.format(value / THOUSAND)}k"
             }
             return result
         } else {
             val showDecimalPoint = features.showDecimalNumber.isEnabled(context)
 
-            val formatter = when (showDecimalPoint) {
-                true -> withDecimalFormatter
-                false -> withoutDecimalFormatter
-            }
-            return formatter.format(value)
+            val pattern = if (showDecimalPoint) "###,###.00" else "###,###"
+            return formatter(pattern).format(value)
         }
     }
 }

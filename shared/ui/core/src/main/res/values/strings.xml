@@ -527,5 +527,11 @@
     <string name="select_tags">Select Tags</string>
     <string name="bill_paid">Your bill for %1$s %2$s has been paid</string>
     <string name="language">Language</string>
+    <string name="number_format">Number format</string>
+    <string name="number_format_system">System default</string>
+    <string name="number_format_system_description">Follow the device language</string>
+    <string name="number_format_comma_description">Comma for thousands, dot for decimals</string>
+    <string name="number_format_dot_description">Dot for thousands, comma for decimals</string>
+    <string name="number_format_example">Example: %1$s</string>
     <string name="advanced_features">Advanced features</string>
 </resources>
