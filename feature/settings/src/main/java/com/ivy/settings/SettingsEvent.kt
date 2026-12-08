@@ -1,5 +1,6 @@
 package com.ivy.settings
 
+import com.ivy.base.numberformat.NumberFormatMode
 import com.ivy.domain.RootScreen
 
 sealed interface SettingsEvent {
@@ -15,6 +16,7 @@ sealed interface SettingsEvent {
     data class SetTransfersAsIncomeExpense(val treatTransfersAsIncomeExpense: Boolean) :
         SettingsEvent
 
+    data class SetNumberFormat(val numberFormat: NumberFormatMode) : SettingsEvent
     data class SetStartDateOfMonth(val startDate: Int) : SettingsEvent
     data object DeleteCloudUserData : SettingsEvent
     data object DeleteAllUserData : SettingsEvent

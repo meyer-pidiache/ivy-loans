@@ -1,8 +1,9 @@
 package com.ivy.legacy.utils
 
+import com.ivy.base.numberformat.NumberFormatPreferences
 import com.ivy.wallet.domain.data.IvyCurrency
 import java.text.DecimalFormat
-import java.text.DecimalFormatSymbols
+import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.log10
 import kotlin.math.truncate
@@ -38,15 +39,25 @@ fun String.normalizeDecimalSeparator(): String {
 }
 
 fun localDecimalSeparator(): String {
-    return DecimalFormatSymbols.getInstance().decimalSeparator.toString()
+    return NumberFormatPreferences.mode.decimalSeparator().toString()
 }
 
 fun localGroupingSeparator(): String {
-    return DecimalFormatSymbols.getInstance().groupingSeparator.toString()
+    return NumberFormatPreferences.mode.groupingSeparator().toString()
 }
 
+private fun numberFormatSymbols() = NumberFormatPreferences.mode.symbols()
+
 // Display Formatting
-fun Double.format(digits: Int) = "%.${digits}f".format(this)
+fun Double.format(digits: Int): String {
+    val formatted = String.format(Locale.ROOT, "%.${digits}f", this)
+    val decimalSeparator = localDecimalSeparator()
+    return if (decimalSeparator == ".") {
+        formatted
+    } else {
+        formatted.replace('.', decimalSeparator.first())
+    }
+}
 
 fun Double.format(currencyCode: String): String {
     return this.format(IvyCurrency.fromCode(currencyCode))
@@ -74,7 +85,7 @@ fun Double.format(currency: IvyCurrency?): String {
 
 fun Double.formatCrypto(): String {
     val pattern = "###,###,##0.${"0".repeat(9)}"
-    val format = DecimalFormat(pattern)
+    val format = DecimalFormat(pattern, numberFormatSymbols())
     val numberStringWithZeros = format.format(this)
 
     var lastTrailingZeroIndex: Int? = null
@@ -93,7 +104,8 @@ fun Double.formatCrypto(): String {
     }
 }
 
-private fun Double.formatFIAT(): String = DecimalFormat("#,##0.00").format(this)
+private fun Double.formatFIAT(): String =
+    DecimalFormat("#,##0.00", numberFormatSymbols()).format(this)
 
 fun shortenAmount(amount: Double): String {
     return when {
@@ -131,7 +143,11 @@ fun shouldShortAmount(amount: Double): Boolean {
 }
 
 fun formatInt(number: Int): String {
-    return DecimalFormat("#,###,###,###").format(number)
+    return DecimalFormat("#,###,###,###", numberFormatSymbols()).format(number)
+}
+
+fun formatNumber(number: Double, pattern: String = "#,###"): String {
+    return DecimalFormat(pattern, numberFormatSymbols()).format(number)
 }
 
 fun decimalPartFormatted(currency: String, value: Double): String {
@@ -150,7 +166,7 @@ fun decimalPartFormatted(currency: String, value: Double): String {
 }
 
 private fun decimalPartFormattedFIAT(value: Double): String {
-    return DecimalFormat(".00").format(value)
+    return DecimalFormat(".00", numberFormatSymbols()).format(value)
         .split(localDecimalSeparator())
         .getOrNull(1)
         ?: value.toString()
@@ -201,7 +217,7 @@ So, this function append negative sign in that case
  */
 fun integerPartFormatted(value: Double): String {
     val preciseValue = value.toBigDecimal()
-    val formattedValue = DecimalFormat("###,###").format(preciseValue.toInt())
+    val formattedValue = DecimalFormat("###,###", numberFormatSymbols()).format(preciseValue.toInt())
     return if (value > -1.0 && value < 0.0) {
         "-$formattedValue"
     } else {

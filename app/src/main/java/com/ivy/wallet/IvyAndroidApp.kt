@@ -3,7 +3,10 @@ package com.ivy.wallet
 import android.app.Application
 import androidx.hilt.work.HiltWorkerFactory
 import androidx.work.Configuration
+import com.ivy.base.legacy.SharedPrefs
 import com.ivy.base.legacy.appContext
+import com.ivy.base.numberformat.NumberFormatMode
+import com.ivy.base.numberformat.NumberFormatPreferences
 import dagger.hilt.android.HiltAndroidApp
 import timber.log.Timber
 import timber.log.Timber.DebugTree
@@ -25,6 +28,10 @@ class IvyAndroidApp : Application(), Configuration.Provider {
     override fun onCreate() {
         super.onCreate()
         appContext = this
+
+        NumberFormatPreferences.mode = NumberFormatMode.from(
+            SharedPrefs(this).getString(SharedPrefs.NUMBER_FORMAT, null)
+        )
 
         if (BuildConfig.DEBUG) {
             Timber.plant(DebugTree())

@@ -14,6 +14,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.viewModelScope
 import com.ivy.base.legacy.SharedPrefs
 import com.ivy.base.legacy.Theme
+import com.ivy.base.numberformat.NumberFormatMode
+import com.ivy.base.numberformat.NumberFormatPreferences
 import com.ivy.data.backup.BackupDataUseCase
 import com.ivy.data.db.dao.read.AccountDao
 import com.ivy.data.db.dao.read.SettingsDao
@@ -70,6 +72,7 @@ class SettingsViewModel @Inject constructor(
     private val currencyCode = mutableStateOf("")
     private val name = mutableStateOf("")
     private val currentTheme = mutableStateOf<Theme>(Theme.AUTO)
+    private val numberFormat = mutableStateOf(NumberFormatMode.DEFAULT)
     private val lockApp = mutableStateOf(false)
     private val showNotifications = mutableStateOf(true)
     private val hideCurrentBalance = mutableStateOf(false)
@@ -88,6 +91,7 @@ class SettingsViewModel @Inject constructor(
             currencyCode = getCurrencyCode(),
             name = getName(),
             currentTheme = getCurrentTheme(),
+            numberFormat = getNumberFormat(),
             lockApp = getLockApp(),
             showNotifications = getShowNotifications(),
             hideCurrentBalance = getHideCurrentBalance(),
@@ -103,6 +107,7 @@ class SettingsViewModel @Inject constructor(
         initializeCurrency()
         initializeName()
         initializeCurrentTheme()
+        initializeNumberFormat()
         initializeLockApp()
         initializeShowNotifications()
         initializeHideCurrentBalance()
@@ -129,6 +134,14 @@ class SettingsViewModel @Inject constructor(
 
     private suspend fun initializeCurrentTheme() {
         currentTheme.value = settingsAct(Unit).theme
+    }
+
+    private fun initializeNumberFormat() {
+        val mode = NumberFormatMode.from(
+            sharedPrefs.getString(SharedPrefs.NUMBER_FORMAT, null)
+        )
+        numberFormat.value = mode
+        NumberFormatPreferences.mode = mode
     }
 
     private fun initializeLockApp() {
@@ -173,6 +186,11 @@ class SettingsViewModel @Inject constructor(
     @Composable
     private fun getCurrentTheme(): Theme {
         return currentTheme.value
+    }
+
+    @Composable
+    private fun getNumberFormat(): NumberFormatMode {
+        return numberFormat.value
     }
 
     @Composable
@@ -221,6 +239,7 @@ class SettingsViewModel @Inject constructor(
             is SettingsEvent.ExportToCsv -> exportToCSV(event.rootScreen)
             is SettingsEvent.BackupData -> exportToZip(event.rootScreen)
             SettingsEvent.SwitchTheme -> switchTheme()
+            is SettingsEvent.SetNumberFormat -> setNumberFormat(event.numberFormat)
             is SettingsEvent.SetLockApp -> setLockApp(event.lockApp)
             is SettingsEvent.SetShowNotifications -> setShowNotifications(event.showNotifications)
             is SettingsEvent.SetHideCurrentBalance -> setHideCurrentBalance(
@@ -332,6 +351,15 @@ class SettingsViewModel @Inject constructor(
                 ivyContext.switchTheme(this.theme)
                 currentTheme.value = this.theme
             }
+        }
+    }
+
+    private fun setNumberFormat(mode: NumberFormatMode) {
+        numberFormat.value = mode
+        NumberFormatPreferences.mode = mode
+
+        viewModelScope.launch {
+            sharedPrefs.putString(SharedPrefs.NUMBER_FORMAT, mode.name)
         }
     }
 
