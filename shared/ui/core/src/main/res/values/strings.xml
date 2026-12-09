@@ -353,8 +353,8 @@
     <string name="enter_loan_amount_uppercase">ENTER LOAN AMOUNT</string>
     <string name="confirm_account_change_warning">"If you try to change the account linked to the loan to one in a different currency, all loan records will be recalculated using today\'s exchange rates."</string>
     <string name="loan_type">Loan type</string>
-    <string name="borrow_money">Borrow money</string>
-    <string name="lend_money">Lend money</string>
+    <string name="borrow_money">Borrow</string>
+    <string name="lend_money">Lend</string>
     <string name="edit_record">Edit record</string>
     <string name="new_record">New record</string>
     <string name="note">Note</string>

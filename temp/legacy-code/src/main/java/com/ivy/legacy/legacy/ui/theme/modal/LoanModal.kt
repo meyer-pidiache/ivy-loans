@@ -577,7 +577,7 @@ private fun RowScope.SelectorButton(
             .thenIf(selected) {
                 background(GradientIvy.asHorizontalBrush(), rFull)
             }
-            .padding(vertical = 8.dp),
+            .padding(horizontal = 12.dp, vertical = 8.dp),
         text = label,
         style = UI.typo.b2.style(
             color = if (selected) White else Gray,
