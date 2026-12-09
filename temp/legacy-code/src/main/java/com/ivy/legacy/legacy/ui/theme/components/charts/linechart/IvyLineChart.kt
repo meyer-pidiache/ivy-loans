@@ -31,12 +31,12 @@ import androidx.compose.ui.unit.sp
 import com.ivy.design.l0_system.UI
 import com.ivy.legacy.IvyWalletComponentPreview
 import com.ivy.legacy.data.model.Month
+import com.ivy.legacy.utils.formatNumber
 import com.ivy.legacy.utils.lerp
 import com.ivy.wallet.ui.theme.Gray
 import com.ivy.wallet.ui.theme.Green
 import com.ivy.wallet.ui.theme.Ivy
 import timber.log.Timber
-import java.text.DecimalFormat
 import kotlin.math.pow
 import kotlin.math.sqrt
 
@@ -688,7 +688,7 @@ private fun Preview_IvyChart() {
                 Month.monthsList()[it.toInt()].name.first().toString()
             },
             yLabel = {
-                DecimalFormat("#,###").format(it)
+                formatNumber(it, "#,###")
             }
         )
     }
